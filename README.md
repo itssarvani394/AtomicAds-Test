@@ -2,6 +2,11 @@
 
 A comprehensive alerting and notification system built with clean OOP design, featuring admin configurability, user control, and extensible architecture.
 
+
+## Demo
+
+https://github.com/user-attachments/assets/e1d5c60d-0f55-415b-a7b8-87c478f9166e
+
 ## 🚀 Features
 
 ### Admin Features
