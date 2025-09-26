@@ -1,0 +1,113 @@
+// This is your Prisma schema file for SQLite
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+// Enums converted to String for SQLite compatibility
+
+model User {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  name      String
+  role      String @default("USER")
+  teamId    String?
+  team      Team?    @relation(fields: [teamId], references: [id])
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  notifications     Notification[]
+  alertPreferences  UserAlertPreference[]
+  createdAlerts     Alert[] @relation("AlertCreator")
+
+  @@map("users")
+}
+
+model Team {
+  id          String   @id @default(uuid())
+  name        String   @unique
+  description String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  users User[]
+
+  @@map("teams")
+}
+
+model Alert {
+  id                String        @id @default(uuid())
+  title             String
+  message           String
+  severity          String
+  deliveryType      String  @default("IN_APP")
+  status            String   @default("ACTIVE")
+  reminderFrequency Int           @default(120) // minutes
+  startTime         DateTime
+  expiryTime        DateTime?
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+  createdById       String
+  createdBy         User          @relation("AlertCreator", fields: [createdById], references: [id])
+
+  // Relations
+  notifications     Notification[]
+  alertPreferences  UserAlertPreference[]
+  alertTargets      AlertTarget[]
+
+  @@map("alerts")
+}
+
+model AlertTarget {
+  id       String @id @default(uuid())
+  alertId  String
+  alert    Alert  @relation(fields: [alertId], references: [id], onDelete: Cascade)
+  targetType String // "ORGANIZATION", "TEAM", "USER"
+  targetId   String // ID of the target (team ID or user ID, empty for organization)
+
+  @@unique([alertId, targetType, targetId])
+  @@map("alert_targets")
+}
+
+model Notification {
+  id             String            @id @default(uuid())
+  alertId        String
+  alert          Alert             @relation(fields: [alertId], references: [id], onDelete: Cascade)
+  userId         String
+  user           User              @relation(fields: [userId], references: [id])
+  status         String @default("PENDING")
+  deliveredAt    DateTime?
+  readAt         DateTime?
+  snoozedAt      DateTime?
+  snoozeUntil    DateTime?
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+
+  @@unique([alertId, userId])
+  @@map("notifications")
+}
+
+model UserAlertPreference {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  alertId   String
+  alert     Alert    @relation(fields: [alertId], references: [id], onDelete: Cascade)
+  isRead    Boolean  @default(false)
+  isSnoozed Boolean  @default(false)
+  snoozeUntil DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, alertId])
+  @@map("user_alert_preferences")
+}
+
